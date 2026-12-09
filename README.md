@@ -52,9 +52,11 @@ jobs:
 
 Drop the `with` blocks to run on GitHub-hosted runners. Public repositories must not use self-hosted runners.
 
-## Dependabot titles
+## Dependabot
 
-Set a `commit-message` prefix on every `updates` entry so Dependabot's titles, such as `chore(deps): bump x from 1 to 2`, pass the title check:
+When `runs-on` contains `self-hosted`, a Dependabot run (Dependabot is the actor or opened the pull request) skips the real job so the homelab runner never executes it, and a `dependabot-gate` job fails on `ubuntu-latest` instead. Dependabot pull requests in self-hosted callers therefore always carry two failing checks, and a `workflow_dispatch` run cannot clear them, since both workflows read the pull request: its title, or its merge commit. GitHub-hosted callers run the real jobs for Dependabot as usual.
+
+Set a `commit-message` prefix on every `updates` entry so Dependabot's titles, such as `chore(deps): bump x from 1 to 2`, pass the title check where it runs:
 
 ```yaml
 version: 2

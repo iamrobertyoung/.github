@@ -19,6 +19,8 @@ env:
 jobs:
   gitleaks:
     name: Gitleaks
+    # The homelab runner must not execute unreviewed bumped actions, so Dependabot runs from self-hosted callers skip this; GitHub-hosted callers are not gated, or every Dependabot pull request there would fail. The author test catches a maintainer reopening a Dependabot pull request, which makes the maintainer the actor.
+    if: ${{ !((github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]')) && contains(inputs.runs-on, 'self-hosted')) }}
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 10
     steps:
@@ -39,3 +41,11 @@ jobs:
       # HEAD is the PR's merge commit, so HEAD^1..HEAD^2 is exactly the commits the PR adds to its base.
       - name: Scan the PR's commits
         run: '"$RUNNER_TEMP/gitleaks" git . --no-banner --redact --exit-code 1 --log-opts="HEAD^1..HEAD^2"'
+
+  dependabot-gate:
+    # A Dependabot run from a self-hosted caller must show a failure rather than a skipped check that reads as passed, so a person decides.
+    if: (github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]')) && contains(inputs.runs-on, 'self-hosted')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: exit 1
