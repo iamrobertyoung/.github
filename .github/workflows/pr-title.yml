@@ -21,6 +21,8 @@ permissions: {}
 jobs:
   pr-title:
     name: PR title
+    # The homelab runner must not execute unreviewed bumped actions, so Dependabot runs from self-hosted callers skip this; GitHub-hosted callers are not gated, or every Dependabot pull request there would fail. The author test catches a maintainer reopening a Dependabot pull request, which makes the maintainer the actor.
+    if: ${{ !((github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]')) && contains(inputs.runs-on, 'self-hosted')) }}
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 5
     steps:
@@ -45,3 +47,10 @@ jobs:
           fi
           [ "$status" = 0 ] && echo "PR title OK: $TITLE"
           exit "$status"
+
+  dependabot-gate:
+    # A Dependabot run from a self-hosted caller must show a failure rather than a skipped check that reads as passed, so a person decides.
+    if: (github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]')) && contains(inputs.runs-on, 'self-hosted')
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
