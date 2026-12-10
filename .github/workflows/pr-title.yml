@@ -14,7 +14,7 @@ on:
       max-length:
         description: Maximum title length in characters
         type: number
-        default: 100
+        default: 150
 
 permissions: {}
 
