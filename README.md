@@ -10,7 +10,7 @@ Checks the pull request title, which is the squash-merge commit subject, against
 | --- | --- | --- |
 | `runs-on` | `'"ubuntu-latest"'` | Runner as JSON: a label or a list of labels |
 | `types` | `feat fix perf refactor docs style test build ci chore revert` | Allowed types, space-separated |
-| `max-length` | `100` | Maximum title length in characters |
+| `max-length` | `150` | Maximum title length in characters |
 
 ## gitleaks.yml
 
