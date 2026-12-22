@@ -24,7 +24,7 @@ jobs:
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 10
     steps:
-      # Full history so the merge base of the PR's merge commit is present.
+      # Full history and remote branches, so both scan ranges below resolve.
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,9 +38,14 @@ jobs:
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
           tar xzf gitleaks.tar.gz gitleaks
 
-      # HEAD is the PR's merge commit, so HEAD^1..HEAD^2 is exactly the commits the PR adds to its base.
-      - name: Scan the PR's commits
-        run: '"$RUNNER_TEMP/gitleaks" git . --no-banner --redact --exit-code 1 --log-opts="HEAD^1..HEAD^2"'
+      # On pull_request HEAD is the PR's merge commit, so HEAD^1..HEAD^2 is exactly the commits the PR adds to its base. Any other event, such as workflow_dispatch, checks out a branch tip with no second parent, so the scan covers what the branch adds to the default branch instead. The full refs/remotes/ ref is used because a tag named origin/<branch> would otherwise win over the remote-tracking branch.
+      - name: Scan the branch's commits
+        env:
+          RANGE: ${{ github.event_name == 'pull_request' && 'HEAD^1..HEAD^2' || format('refs/remotes/origin/{0}..HEAD', github.event.repository.default_branch) }}
+        run: |
+          # gitleaks scans nothing and passes when git cannot resolve the range, so fail on an unresolvable one first.
+          git rev-list --quiet "$RANGE"
+          "$RUNNER_TEMP/gitleaks" git . --no-banner --redact --exit-code 1 --log-opts="$RANGE"
 
   dependabot-gate:
     # A Dependabot run from a self-hosted caller must show a failure rather than a skipped check that reads as passed, so a person decides.

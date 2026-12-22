@@ -14,7 +14,7 @@ Checks the pull request title, which is the squash-merge commit subject, against
 
 ## gitleaks.yml
 
-Scans the commits the pull request adds to its base with gitleaks 8.30.1, downloaded from the release and verified against its published SHA-256. Findings are redacted and any finding fails the job. A `.gitleaks.toml` at the caller's repository root is picked up automatically. It needs `contents: read`.
+Scans commits with gitleaks 8.30.1: on a `pull_request` run, the commits the pull request adds to its base; on any other run, such as `workflow_dispatch`, the commits the checked-out branch adds to the repository's default branch, none on the default branch itself. The job fails if git cannot resolve that range. gitleaks is downloaded from the release and verified against its published SHA-256. Findings are redacted and any finding fails the job. A `.gitleaks.toml` at the caller's repository root is picked up automatically. It needs `contents: read`.
 
 | Input | Default | Meaning |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Drop the `with` blocks to run on GitHub-hosted runners. Public repositories must
 
 ## Dependabot
 
-When `runs-on` contains `self-hosted`, a Dependabot run (Dependabot is the actor or opened the pull request) skips the real job so the homelab runner never executes it, and a `dependabot-gate` job fails on `ubuntu-latest` instead. Dependabot pull requests in self-hosted callers therefore always carry two failing checks, and a `workflow_dispatch` run cannot clear them, since both workflows read the pull request: its title, or its merge commit. GitHub-hosted callers run the real jobs for Dependabot as usual.
+When `runs-on` contains `self-hosted`, a Dependabot run (Dependabot is the actor or opened the pull request) skips the real job so the homelab runner never executes it, and a `dependabot-gate` job fails on `ubuntu-latest` instead. Dependabot pull requests in self-hosted callers therefore always carry two failing checks. A `workflow_dispatch` run by anyone other than Dependabot runs the real gitleaks job on the dispatched branch and scans the commits it adds to the default branch, so a caller that accepts `workflow_dispatch` can run gitleaks on a Dependabot pull request's head branch; it adds its own run on that commit and does not change the failing `pull_request` checks. pr-title cannot run that way, since it reads the pull request's title. GitHub-hosted callers run the real jobs for Dependabot as usual.
 
 Set a `commit-message` prefix on every `updates` entry so Dependabot's titles, such as `chore(deps): bump x from 1 to 2`, pass the title check where it runs:
 
